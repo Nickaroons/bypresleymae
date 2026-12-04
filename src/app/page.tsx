@@ -2,7 +2,8 @@ import { Gallery } from "@/components/gallery";
 import { InstagramLink } from "@/components/instagram-link";
 import { site } from "@/lib/site";
 
-const footerLinkClass = "py-2 hover:text-neutral-900";
+const footerLinkClass =
+  "py-2 underline-offset-4 transition-colors duration-200 hover:text-neutral-900 hover:underline";
 
 export default function Home() {
   return (

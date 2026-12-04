@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { parsePhotos, type Photo, type PhotoStorage } from "./types";
+import { parsePhotos, type Photo, type PhotoListChange, type PhotoStorage } from "./types";
 
 /** Image filenames we generate: `<uuid>.webp`. Anything else is rejected. */
 export const MEDIA_FILENAME = /^[a-f0-9-]{36}\.webp$/;
@@ -21,24 +21,40 @@ export function localUploadPath(filename: string): string {
 export function createLocalStorage(): PhotoStorage {
   const manifestPath = () => path.join(localDataDir(), "photos.json");
 
+  async function readPhotos(): Promise<Photo[]> {
+    try {
+      return parsePhotos(JSON.parse(await readFile(manifestPath(), "utf8")));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
+  }
+
+  async function writePhotos(photos: Photo[]): Promise<void> {
+    await mkdir(localDataDir(), { recursive: true });
+    // Write-then-rename so a crash mid-write can't leave a half-written list.
+    const tmp = `${manifestPath()}.${process.pid}.tmp`;
+    await writeFile(tmp, JSON.stringify(photos, null, 2));
+    await rename(tmp, manifestPath());
+  }
+
+  // One server process owns the folder, so running changes one after another
+  // is enough to stop them overwriting each other.
+  let queue: Promise<unknown> = Promise.resolve();
+
   return {
     kind: "local",
+    readPhotos,
 
-    async readPhotos() {
-      try {
-        return parsePhotos(JSON.parse(await readFile(manifestPath(), "utf8")));
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-        throw error;
-      }
-    },
-
-    async writePhotos(photos: Photo[]) {
-      await mkdir(localDataDir(), { recursive: true });
-      // Write-then-rename so a crash mid-write can't leave a half-written list.
-      const tmp = `${manifestPath()}.${process.pid}.tmp`;
-      await writeFile(tmp, JSON.stringify(photos, null, 2));
-      await rename(tmp, manifestPath());
+    updatePhotos(change: PhotoListChange) {
+      const run = queue.then(async () => {
+        const current = await readPhotos();
+        const next = change(current);
+        if (next !== current) await writePhotos(next);
+        return next;
+      });
+      queue = run.catch(() => undefined);
+      return run;
     },
 
     async putImage(filename, data) {

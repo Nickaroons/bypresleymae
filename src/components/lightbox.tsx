@@ -8,7 +8,7 @@ import type { GalleryPhoto } from "./gallery-grid";
 const SWIPE_DISTANCE = 50;
 
 const controlClass =
-  "absolute z-10 inline-flex size-11 items-center justify-center rounded-full bg-black/40 text-white transition-colors duration-200 hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "absolute z-10 inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-black/40 text-white transition-colors duration-200 hover:bg-white/20 active:bg-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 type LightboxProps = {
   photos: GalleryPhoto[];

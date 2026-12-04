@@ -2,20 +2,24 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useOptimistic, useRef, useState, useTransition, type ChangeEvent } from "react";
+import { moveItem } from "@/lib/move-item";
 import { prepareUpload } from "@/lib/prepare-upload";
 import type { Photo } from "@/lib/storage/types";
 import { ACCEPTED_IMAGE_TYPES } from "@/lib/upload-limits";
-import {
-  deletePhoto,
-  logout,
-  reorderPhoto,
-  uploadPhoto,
-  type ActionResult,
-} from "./actions";
+import { deletePhoto, logout, reorderPhoto, uploadPhoto, type ActionResult } from "./actions";
 
-const buttonClass =
-  "inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-neutral-300 px-3 text-sm font-medium disabled:opacity-40";
+const buttonBase =
+  "inline-flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:cursor-not-allowed disabled:opacity-40";
+const buttonClass = `${buttonBase} border border-neutral-300 bg-white enabled:hover:border-neutral-400 enabled:hover:bg-neutral-100 enabled:active:bg-neutral-200`;
+// Links can't be disabled, so they take the hover styles unconditionally.
+const linkButtonClass = `${buttonBase} border border-neutral-300 bg-white hover:border-neutral-400 hover:bg-neutral-100 active:bg-neutral-200`;
+const dangerButtonClass = `${buttonBase} border border-neutral-300 bg-white text-red-700 enabled:hover:border-red-300 enabled:hover:bg-red-50 enabled:active:bg-red-100`;
+const primaryButtonClass = `${buttonBase} h-12 w-full bg-neutral-900 text-base text-white enabled:hover:bg-neutral-700 enabled:active:bg-neutral-600 sm:w-auto sm:px-6`;
+
+const CONNECTION_ERROR = "Something went wrong. Check your connection and try again.";
+
+type Move = { id: string; direction: "up" | "down" };
 
 type PhotoManagerProps = {
   photos: Photo[];
@@ -29,6 +33,26 @@ export function PhotoManager({ photos, storageReady }: PhotoManagerProps) {
   const [errors, setErrors] = useState<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // Moves show on screen straight away and save in the background, so several
+  // taps in a row don't each have to wait for the server.
+  const [shownPhotos, showMove] = useOptimistic(photos, (current, move: Move) =>
+    moveItem(current, move.id, move.direction),
+  );
+  const [savingOrder, startMove] = useTransition();
+
+  function move(id: string, direction: Move["direction"]) {
+    setErrors([]);
+    startMove(async () => {
+      showMove({ id, direction });
+      try {
+        const result = await reorderPhoto(id, direction);
+        if (!result.ok) setErrors([result.error]);
+      } catch {
+        setErrors([CONNECTION_ERROR]);
+      }
+    });
+  }
+
   async function run(label: string, task: () => Promise<ActionResult>) {
     setBusy(label);
     setErrors([]);
@@ -36,7 +60,7 @@ export function PhotoManager({ photos, storageReady }: PhotoManagerProps) {
       const result = await task();
       if (!result.ok) setErrors([result.error]);
     } catch {
-      setErrors(["Something went wrong. Check your connection and try again."]);
+      setErrors([CONNECTION_ERROR]);
     } finally {
       setBusy(null);
     }
@@ -67,14 +91,16 @@ export function PhotoManager({ photos, storageReady }: PhotoManagerProps) {
     }
   }
 
-  const disabled = busy !== null;
+  // Uploading or removing locks everything; reordering only locks those two.
+  const locked = busy !== null;
+  const status = busy ?? (savingOrder ? "Saving order…" : null);
 
   return (
     <main>
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-medium">Photos</h1>
         <div className="flex items-center gap-2">
-          <Link href="/" className={buttonClass}>
+          <Link href="/" className={linkButtonClass}>
             View site
           </Link>
           <form action={logout}>
@@ -104,14 +130,14 @@ export function PhotoManager({ photos, storageReady }: PhotoManagerProps) {
         />
         <button
           type="button"
-          disabled={disabled || !storageReady}
+          disabled={locked || savingOrder || !storageReady}
           onClick={() => fileInput.current?.click()}
-          className="h-12 w-full rounded-lg bg-neutral-900 text-base font-medium text-white disabled:opacity-60 sm:w-auto sm:px-6"
+          className={primaryButtonClass}
         >
           Add photos
         </button>
         <p aria-live="polite" className="mt-2 min-h-5 text-sm text-neutral-500">
-          {busy}
+          {status}
         </p>
         {errors.length > 0 ? (
           <ul role="alert" className="mt-1 space-y-1 text-sm text-red-700">
@@ -122,13 +148,13 @@ export function PhotoManager({ photos, storageReady }: PhotoManagerProps) {
         ) : null}
       </div>
 
-      {photos.length === 0 ? (
+      {shownPhotos.length === 0 ? (
         <p className="mt-10 text-neutral-500">
           No photos yet. Add some and they&apos;ll appear on the site straight away.
         </p>
       ) : (
         <ol className="mt-6 space-y-3">
-          {photos.map((photo, index) => (
+          {shownPhotos.map((photo, index) => (
             <li
               key={photo.id}
               className="flex gap-3 rounded-xl border border-neutral-200 p-3 sm:gap-4"
@@ -146,8 +172,8 @@ export function PhotoManager({ photos, storageReady }: PhotoManagerProps) {
                   <button
                     type="button"
                     aria-label="Move earlier"
-                    disabled={disabled || index === 0}
-                    onClick={() => run("Moving…", () => reorderPhoto(photo.id, "up"))}
+                    disabled={locked || index === 0}
+                    onClick={() => move(photo.id, "up")}
                     className={buttonClass}
                   >
                     ↑
@@ -155,21 +181,21 @@ export function PhotoManager({ photos, storageReady }: PhotoManagerProps) {
                   <button
                     type="button"
                     aria-label="Move later"
-                    disabled={disabled || index === photos.length - 1}
-                    onClick={() => run("Moving…", () => reorderPhoto(photo.id, "down"))}
+                    disabled={locked || index === shownPhotos.length - 1}
+                    onClick={() => move(photo.id, "down")}
                     className={buttonClass}
                   >
                     ↓
                   </button>
                   <button
                     type="button"
-                    disabled={disabled}
+                    disabled={locked || savingOrder}
                     onClick={() => {
                       if (window.confirm("Remove this photo from the site?")) {
                         void run("Removing…", () => deletePhoto(photo.id));
                       }
                     }}
-                    className={`${buttonClass} ml-auto text-red-700`}
+                    className={`${dangerButtonClass} ml-auto`}
                   >
                     Remove
                   </button>

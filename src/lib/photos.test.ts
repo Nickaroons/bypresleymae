@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 
 import { UnsupportedImageError } from "./image";
-import { addPhoto, listPhotos, moveItem, movePhoto, removePhoto } from "./photos";
+import { moveItem } from "./move-item";
+import { addPhoto, listPhotos, movePhoto, removePhoto } from "./photos";
 
 function testImage(width: number, height: number, format: "jpeg" | "png" | "tiff" = "jpeg") {
   return sharp({ create: { width, height, channels: 3, background: "#c98" } })

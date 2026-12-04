@@ -1,6 +1,6 @@
 import "server-only";
 
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 
 const MAX_DIMENSION = 2400;
 const MAX_INPUT_PIXELS = 100_000_000;
@@ -15,6 +15,25 @@ export type ProcessedImage = {
 };
 
 export class UnsupportedImageError extends Error {}
+
+async function blurPreview(image: Sharp): Promise<string> {
+  const blur = await image
+    .clone()
+    .resize({ width: 16, height: 16, fit: "inside" })
+    .webp({ quality: 40 })
+    .toBuffer();
+  return `data:image/webp;base64,${blur.toString("base64")}`;
+}
+
+/** Size and preview of an image that has already been through `processImage`. */
+export async function describeImage(
+  stored: Buffer,
+): Promise<Pick<ProcessedImage, "width" | "height" | "blurDataURL">> {
+  const image = sharp(stored, { limitInputPixels: MAX_INPUT_PIXELS });
+  const { width, height } = await image.metadata();
+  if (!width || !height) throw new UnsupportedImageError("Could not read image");
+  return { width, height, blurDataURL: await blurPreview(image) };
+}
 
 /**
  * Normalises an upload into one web-ready WebP: rotated upright, capped at
@@ -40,18 +59,12 @@ export async function processImage(input: Buffer): Promise<ProcessedImage> {
       .webp({ quality: 86 })
       .toBuffer({ resolveWithObject: true });
 
-    const blur = await upright
-      .clone()
-      .resize({ width: 16, height: 16, fit: "inside" })
-      .webp({ quality: 40 })
-      .toBuffer();
-
     return {
       data,
       contentType: "image/webp",
       width: info.width,
       height: info.height,
-      blurDataURL: `data:image/webp;base64,${blur.toString("base64")}`,
+      blurDataURL: await blurPreview(upright),
     };
   } catch (error) {
     if (error instanceof UnsupportedImageError) throw error;

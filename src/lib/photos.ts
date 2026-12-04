@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { cacheLife, cacheTag } from "next/cache";
 import { processImage } from "./image";
+import { moveItem } from "./move-item";
 import { getStorage, type Photo } from "./storage";
 
 export { isStorageReady } from "./storage";
@@ -25,65 +26,39 @@ export async function listPhotos(): Promise<Photo[]> {
   return getStorage().readPhotos();
 }
 
-// Changes are read-modify-write on one small list; run them one at a time so
-// two quick taps can't overwrite each other.
-let queue: Promise<unknown> = Promise.resolve();
-function serialize<T>(task: () => Promise<T>): Promise<T> {
-  const run = queue.then(task, task);
-  queue = run.catch(() => undefined);
-  return run;
+export async function addPhoto(input: Buffer): Promise<Photo> {
+  const storage = getStorage();
+  const image = await processImage(input);
+  const id = randomUUID();
+  const url = await storage.putImage(`${id}.webp`, image.data, image.contentType);
+  const photo: Photo = {
+    id,
+    url,
+    width: image.width,
+    height: image.height,
+    blurDataURL: image.blurDataURL,
+    createdAt: new Date().toISOString(),
+  };
+  // Newest first: a fresh upload appears at the top of the site.
+  await storage.updatePhotos((photos) =>
+    photos.some((p) => p.id === id) ? photos : [photo, ...photos],
+  );
+  return photo;
 }
 
-export function addPhoto(input: Buffer): Promise<Photo> {
-  return serialize(async () => {
-    const storage = getStorage();
-    const image = await processImage(input);
-    const id = randomUUID();
-    const url = await storage.putImage(`${id}.webp`, image.data, image.contentType);
-    const photo: Photo = {
-      id,
-      url,
-      width: image.width,
-      height: image.height,
-      blurDataURL: image.blurDataURL,
-      createdAt: new Date().toISOString(),
-    };
-    // Newest first: a fresh upload appears at the top of the site.
-    await storage.writePhotos([photo, ...(await storage.readPhotos())]);
-    return photo;
-  });
-}
-
-export function removePhoto(id: string): Promise<void> {
-  return serialize(async () => {
-    const storage = getStorage();
-    const photos = await storage.readPhotos();
+export async function removePhoto(id: string): Promise<void> {
+  const storage = getStorage();
+  let removed: Photo | undefined;
+  await storage.updatePhotos((photos) => {
     const photo = photos.find((p) => p.id === id);
-    if (!photo) return;
-    await storage.writePhotos(photos.filter((p) => p.id !== id));
-    await storage.deleteImage(photo.url);
+    if (!photo) return photos;
+    removed = photo;
+    return photos.filter((p) => p.id !== id);
   });
+  // Only once the list no longer mentions it, so the site never points at a missing file.
+  if (removed) await storage.deleteImage(removed.url);
 }
 
-export function movePhoto(id: string, direction: "up" | "down"): Promise<void> {
-  return serialize(async () => {
-    const storage = getStorage();
-    const photos = await storage.readPhotos();
-    const moved = moveItem(photos, id, direction);
-    if (moved !== photos) await storage.writePhotos(moved);
-  });
-}
-
-/** Returns a reordered copy, or the same array when the move isn't possible. */
-export function moveItem<T extends { id: string }>(
-  items: T[],
-  id: string,
-  direction: "up" | "down",
-): T[] {
-  const from = items.findIndex((item) => item.id === id);
-  const to = direction === "up" ? from - 1 : from + 1;
-  if (from === -1 || to < 0 || to >= items.length) return items;
-  const next = [...items];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
+export async function movePhoto(id: string, direction: "up" | "down"): Promise<void> {
+  await getStorage().updatePhotos((photos) => moveItem(photos, id, direction));
 }

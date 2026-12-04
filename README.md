@@ -70,10 +70,13 @@ src/
     photos.ts             the photo library: list, add, remove, reorder
     image.ts              resize / convert uploads
     storage/              local-disk and Vercel Blob backends
+test/
+  fake-blob-server.mjs    stand-in for Vercel Blob used by the storage tests
 ```
 
 - **Uploads** are shrunk in the browser first (so phone photos upload quickly), then the server rotates them upright, caps them at 2400px, converts to WebP and strips metadata such as GPS location.
-- **The gallery** is a single ordered list (`photos.json`) stored next to the images. The public page is cached and refreshes the moment a change is made in the admin.
+- **The gallery** is a single ordered list stored next to the images. The public page is cached and refreshes the moment a change is made in the admin.
+- **On Vercel Blob** the list is never overwritten in place, because reads of a public blob can be up to a minute stale. Each change is saved as a new numbered file (`manifests/0000000042.json`); the highest number is the current list, and a save that loses a race for a number starts again from the winner's list. The last 10 versions are kept. Details are at the top of `src/lib/storage/blob.ts`.
 - **Login** is one shared password and a 30-day signed, http-only cookie. Every admin action re-checks the session on the server. Failed logins are rate-limited per server instance.
 
 ## Scripts
