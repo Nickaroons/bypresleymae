@@ -2,10 +2,9 @@
 
 Portfolio site for Presley Mae, makeup artist ([@bypresleymae](https://www.instagram.com/bypresleymae/)).
 
-- `/` — one public page: a responsive photo gallery and a link to Instagram.
-- `/admin` — password-protected page for adding, describing, reordering and removing the photos. Built for phone and laptop.
+- `/` — one public page: a responsive photo gallery (click a photo to view it large and flip through with arrows), plus Instagram and email links.
+- `/admin` — password-protected page for adding, reordering and removing the photos. Built for phone and laptop.
 
-The visual design is a placeholder; the structure, data and admin are in place for the real design to drop into.
 
 ## Stack
 
@@ -53,7 +52,7 @@ If either required value is missing, the admin login stays closed.
 3. In **Settings → Environment Variables**, add `ADMIN_PASSWORD` and `SESSION_SECRET`.
 4. Deploy.
 
-Any host with a persistent disk also works without Blob: set `DATA_DIR` to a folder on that disk and run `npm run build` then `npm start`. Hosts without a persistent disk lose locally stored photos on every deploy.
+Any host with a persistent disk also works without Blob: set `DATA_DIR` to a folder on that disk and run `npm run build` then `npm start`. Set `DATA_DIR` for the build as well as for the running server, otherwise the public page can show the photo list as it was at build time until the next change in the admin. Hosts without a persistent disk lose locally stored photos on every deploy.
 
 ## How it fits together
 
@@ -63,9 +62,9 @@ src/
     page.tsx              public page
     admin/                admin page, login, and all Server Actions (actions.ts)
     media/[file]/         serves images when they are stored on local disk
-  components/             gallery and Instagram link
+  components/             gallery, photo viewer and Instagram link
   lib/
-    site.ts               name, tagline, Instagram URL
+    site.ts               name, tagline, Instagram URL, email
     auth.ts               password check and login sessions
     photos.ts             the photo library: list, add, remove, reorder
     image.ts              resize / convert uploads

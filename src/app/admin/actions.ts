@@ -11,7 +11,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { UnsupportedImageError } from "@/lib/image";
-import { PHOTOS_TAG, addPhoto, movePhoto, removePhoto, setPhotoAlt } from "@/lib/photos";
+import { PHOTOS_TAG, addPhoto, movePhoto, removePhoto } from "@/lib/photos";
 import { clearFailures, isLockedOut, recordFailure } from "@/lib/rate-limit";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 
@@ -87,14 +87,6 @@ export async function reorderPhoto(id: string, direction: "up" | "down"): Promis
     return fail("Invalid request.");
   }
   await movePhoto(id, direction);
-  updateTag(PHOTOS_TAG);
-  return { ok: true };
-}
-
-export async function updatePhotoAlt(id: string, alt: string): Promise<ActionResult> {
-  await requireAdmin();
-  if (typeof id !== "string" || typeof alt !== "string") return fail("Invalid request.");
-  await setPhotoAlt(id, alt);
   updateTag(PHOTOS_TAG);
   return { ok: true };
 }

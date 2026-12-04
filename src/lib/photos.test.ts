@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 
 import { UnsupportedImageError } from "./image";
-import { addPhoto, listPhotos, moveItem, movePhoto, removePhoto, setPhotoAlt } from "./photos";
+import { addPhoto, listPhotos, moveItem, movePhoto, removePhoto } from "./photos";
 
 function testImage(width: number, height: number, format: "jpeg" | "png" | "tiff" = "jpeg") {
   return sharp({ create: { width, height, channels: 3, background: "#c98" } })
@@ -48,11 +48,11 @@ describe("photo library on local disk", () => {
   });
 
   it("stores uploads as downsized WebP, newest first", async () => {
-    const first = await addPhoto(await testImage(4000, 3000), "  Bridal   look ");
+    const first = await addPhoto(await testImage(4000, 3000));
     const second = await addPhoto(await testImage(600, 800, "png"));
 
-    expect(first).toMatchObject({ width: 2400, height: 1800, alt: "Bridal look" });
-    expect(second).toMatchObject({ width: 600, height: 800, alt: "" });
+    expect(first).toMatchObject({ width: 2400, height: 1800 });
+    expect(second).toMatchObject({ width: 600, height: 800 });
     expect(first.url).toBe(`/media/${first.id}.webp`);
     expect(first.blurDataURL).toMatch(/^data:image\/webp;base64,/);
 
@@ -67,15 +67,12 @@ describe("photo library on local disk", () => {
     expect(await listPhotos()).toHaveLength(3);
   });
 
-  it("reorders, edits and removes photos", async () => {
+  it("reorders and removes photos", async () => {
     const a = await addPhoto(await testImage(100, 100));
     const b = await addPhoto(await testImage(100, 100));
 
     await movePhoto(a.id, "up");
     expect((await listPhotos()).map((p) => p.id)).toEqual([a.id, b.id]);
-
-    await setPhotoAlt(b.id, "Editorial glam");
-    expect((await listPhotos())[1].alt).toBe("Editorial glam");
 
     await removePhoto(a.id);
     expect((await listPhotos()).map((p) => p.id)).toEqual([b.id]);

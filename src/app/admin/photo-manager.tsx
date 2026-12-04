@@ -10,7 +10,6 @@ import {
   deletePhoto,
   logout,
   reorderPhoto,
-  updatePhotoAlt,
   uploadPhoto,
   type ActionResult,
 } from "./actions";
@@ -122,31 +121,14 @@ export function PhotoManager({ photos }: { photos: Photo[] }) {
             >
               <Image
                 src={photo.url}
-                alt={photo.alt}
+                alt={`Photo ${index + 1}`}
                 width={photo.width}
                 height={photo.height}
                 sizes="96px"
                 className="size-24 shrink-0 rounded-lg object-cover"
               />
-              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
-                <label className="block text-xs text-neutral-500">
-                  Description (optional)
-                  <input
-                    type="text"
-                    defaultValue={photo.alt}
-                    maxLength={200}
-                    placeholder="e.g. Soft glam bridal look"
-                    disabled={disabled}
-                    onBlur={(event) => {
-                      const alt = event.target.value.trim();
-                      if (alt !== photo.alt) {
-                        void run("Saving…", () => updatePhotoAlt(photo.id, alt));
-                      }
-                    }}
-                    className="mt-1 h-11 w-full rounded-lg border border-neutral-300 px-3 text-base text-neutral-900 outline-none focus:border-neutral-900"
-                  />
-                </label>
-                <div className="flex gap-2">
+              <div className="flex min-w-0 flex-1 items-center">
+                <div className="flex w-full gap-2">
                   <button
                     type="button"
                     aria-label="Move earlier"

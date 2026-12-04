@@ -4,8 +4,6 @@ export type Photo = {
   url: string;
   width: number;
   height: number;
-  /** Short description for screen readers and search engines. */
-  alt: string;
   /** Tiny inline preview shown while the full image loads. */
   blurDataURL: string;
   createdAt: string;
@@ -39,7 +37,6 @@ function isPhoto(value: unknown): value is Photo {
     typeof p.height === "number" &&
     p.width > 0 &&
     p.height > 0 &&
-    typeof p.alt === "string" &&
     typeof p.blurDataURL === "string" &&
     typeof p.createdAt === "string"
   );

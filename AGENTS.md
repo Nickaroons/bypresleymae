@@ -21,5 +21,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Read `README.md` first: it maps the code and explains storage, uploads and login.
 - Cache Components is on. The public gallery is cached with the `photos` tag (`src/lib/photos.ts`); every mutation must call `updateTag(PHOTOS_TAG)`.
 - Every Server Action in `src/app/admin/actions.ts` must call `requireAdmin()` itself and validate its arguments.
-- The page design is a placeholder awaiting the real design. Keep copy and links in `src/lib/site.ts`.
+- Keep copy and links (name, tagline, Instagram, email) in `src/lib/site.ts`.
 - Before finishing a change: `npm run lint && npm run typecheck && npm test && npm run build`.

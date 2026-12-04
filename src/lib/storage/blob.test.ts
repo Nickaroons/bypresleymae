@@ -26,7 +26,6 @@ const photo: Photo = {
   url: "https://store.public.blob.vercel-storage.com/photos/p1.webp",
   width: 800,
   height: 600,
-  alt: "",
   blurDataURL: "data:image/webp;base64,AAAA",
   createdAt: "2026-01-01T00:00:00.000Z",
 };

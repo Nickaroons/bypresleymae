@@ -9,7 +9,6 @@ export type { Photo } from "./storage";
 
 /** Cache tag for the public gallery. Admin actions call `updateTag(PHOTOS_TAG)`. */
 export const PHOTOS_TAG = "photos";
-export const MAX_ALT_LENGTH = 200;
 
 /** The gallery as visitors see it: cached, and refreshed whenever the admin changes it. */
 export async function getPhotos(): Promise<Photo[]> {
@@ -33,7 +32,7 @@ function serialize<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export function addPhoto(input: Buffer, alt = ""): Promise<Photo> {
+export function addPhoto(input: Buffer): Promise<Photo> {
   return serialize(async () => {
     const storage = getStorage();
     const image = await processImage(input);
@@ -44,7 +43,6 @@ export function addPhoto(input: Buffer, alt = ""): Promise<Photo> {
       url,
       width: image.width,
       height: image.height,
-      alt: cleanAlt(alt),
       blurDataURL: image.blurDataURL,
       createdAt: new Date().toISOString(),
     };
@@ -74,17 +72,6 @@ export function movePhoto(id: string, direction: "up" | "down"): Promise<void> {
   });
 }
 
-export function setPhotoAlt(id: string, alt: string): Promise<void> {
-  return serialize(async () => {
-    const storage = getStorage();
-    const photos = await storage.readPhotos();
-    if (!photos.some((p) => p.id === id)) return;
-    await storage.writePhotos(
-      photos.map((p) => (p.id === id ? { ...p, alt: cleanAlt(alt) } : p)),
-    );
-  });
-}
-
 /** Returns a reordered copy, or the same array when the move isn't possible. */
 export function moveItem<T extends { id: string }>(
   items: T[],
@@ -97,8 +84,4 @@ export function moveItem<T extends { id: string }>(
   const next = [...items];
   [next[from], next[to]] = [next[to], next[from]];
   return next;
-}
-
-function cleanAlt(alt: string): string {
-  return alt.replace(/\s+/g, " ").trim().slice(0, MAX_ALT_LENGTH);
 }
