@@ -7,7 +7,7 @@ const footerLinkClass = "py-2 hover:text-neutral-900";
 export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 sm:px-6">
-      <header className="relative py-8 text-center sm:py-12">
+      <header className="fade-in relative py-8 text-center sm:py-12">
         <h1 className="text-2xl font-medium tracking-tight sm:text-3xl">{site.name}</h1>
         <p className="mt-1 text-sm text-neutral-500">{site.tagline}</p>
         <InstagramLink className="absolute top-1/2 right-0 -mr-2.5 -translate-y-1/2" />

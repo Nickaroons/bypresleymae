@@ -2,7 +2,7 @@
 
 Portfolio site for Presley Mae, makeup artist ([@bypresleymae](https://www.instagram.com/bypresleymae/)).
 
-- `/` — one public page: a responsive photo gallery (click a photo to view it large and flip through with arrows), plus Instagram and email links.
+- `/` — one public page: a responsive photo gallery (click a photo to view it large and flip through with arrows), plus Instagram and email links. Animations live in `src/app/globals.css` and are skipped for visitors who have "reduce motion" turned on.
 - `/admin` — password-protected page for adding, reordering and removing the photos. Built for phone and laptop.
 
 

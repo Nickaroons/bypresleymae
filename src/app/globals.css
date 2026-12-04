@@ -20,3 +20,100 @@ body {
 html:has(dialog[open]) {
   overflow: hidden;
 }
+
+/*
+ * Motion. Everything here is decorative, so it is switched off for visitors
+ * who ask their device to reduce motion.
+ */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+
+@keyframes viewer-photo-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes viewer-photo-enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--viewer-direction, 0) * 3rem));
+  }
+}
+
+@keyframes viewer-photo-leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--viewer-direction, 0) * -3rem));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in {
+    animation: fade-in 900ms ease-out both;
+  }
+
+  /* Photos rise into place one after another as the page loads. */
+  .gallery-item {
+    animation: rise-in 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(150ms + min(var(--i, 0), 8) * 80ms);
+  }
+
+  /* Further down the page, photos rise in as they are scrolled into view. */
+  @supports (animation-timeline: view()) {
+    .gallery-item:nth-child(n + 7) {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+
+  /* The viewer fades in and out; `allow-discrete` keeps it on screen while it fades out. */
+  .viewer {
+    opacity: 0;
+    transition:
+      opacity 250ms ease,
+      overlay 250ms ease allow-discrete,
+      display 250ms ease allow-discrete;
+  }
+
+  .viewer[open] {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .viewer[open] {
+      opacity: 0;
+    }
+  }
+
+  .viewer-photo-open {
+    animation: viewer-photo-open 350ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .viewer-photo-enter {
+    animation: viewer-photo-enter 350ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .viewer-photo-leave {
+    animation: viewer-photo-leave 250ms ease-in both;
+  }
+}
+
+/* With motion reduced there is no leave animation to finish, so never show the departing photo. */
+@media (prefers-reduced-motion: reduce) {
+  .viewer-photo-leave {
+    display: none;
+  }
+}
