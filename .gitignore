@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+!.env.example
+
+# locally stored photos (see src/lib/storage/local.ts)
+/.data/
