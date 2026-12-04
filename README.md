@@ -40,17 +40,18 @@ Open http://localhost:3000 for the site and http://localhost:3000/admin to manag
 | --- | --- | --- |
 | `ADMIN_PASSWORD` | yes | Password for `/admin`. Use a long passphrase. Changing it signs every device out. |
 | `SESSION_SECRET` | yes | Signs login sessions. At least 32 characters: `openssl rand -base64 32`. |
-| `BLOB_READ_WRITE_TOKEN` | in production | Store photos in Vercel Blob. Vercel sets it when a Blob store is connected. |
+| `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` | in production | Store photos in Vercel Blob. Vercel sets one of these when a Blob store is connected; you never type it in. |
 | `DATA_DIR` | no | Folder for photos when Blob isn't used. Defaults to `./.data`. |
 
 If either required value is missing, the admin login stays closed.
 
 ## Deploying (Vercel)
 
-1. Import this repository as a new project in Vercel.
-2. In the project's **Storage** tab, create a **Blob** store with **public** access and connect it. This adds `BLOB_READ_WRITE_TOKEN`.
-3. In **Settings → Environment Variables**, add `ADMIN_PASSWORD` and `SESSION_SECRET`.
-4. Deploy.
+1. Import this repository as a new project in Vercel. On the import screen, add the environment variables `ADMIN_PASSWORD` and `SESSION_SECRET`, then deploy.
+2. In the new project's **Storage** tab, create a **Blob** store with **public** access and connect it to the project.
+3. Redeploy (**Deployments → ⋯ → Redeploy**) so the site picks up the storage connection.
+
+Until step 3 is done, `/admin` shows a notice that photo storage isn't connected and uploads are switched off.
 
 Any host with a persistent disk also works without Blob: set `DATA_DIR` to a folder on that disk and run `npm run build` then `npm start`. Set `DATA_DIR` for the build as well as for the running server, otherwise the public page can show the photo list as it was at build time until the next change in the admin. Hosts without a persistent disk lose locally stored photos on every deploy.
 

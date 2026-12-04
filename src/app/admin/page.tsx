@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
-import { listPhotos } from "@/lib/photos";
+import { isStorageReady, listPhotos } from "@/lib/photos";
 import { PhotoManager } from "./photo-manager";
 
 export default function AdminPage() {
@@ -13,5 +13,5 @@ export default function AdminPage() {
 
 async function Dashboard() {
   await requireAdmin();
-  return <PhotoManager photos={await listPhotos()} />;
+  return <PhotoManager photos={await listPhotos()} storageReady={isStorageReady()} />;
 }

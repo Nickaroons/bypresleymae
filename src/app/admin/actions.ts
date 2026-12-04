@@ -11,7 +11,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { UnsupportedImageError } from "@/lib/image";
-import { PHOTOS_TAG, addPhoto, movePhoto, removePhoto } from "@/lib/photos";
+import { PHOTOS_TAG, addPhoto, isStorageReady, movePhoto, removePhoto } from "@/lib/photos";
 import { clearFailures, isLockedOut, recordFailure } from "@/lib/rate-limit";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 
@@ -55,6 +55,7 @@ export async function logout(): Promise<void> {
 
 export async function uploadPhoto(formData: FormData): Promise<ActionResult> {
   await requireAdmin();
+  if (!isStorageReady()) return fail("Photo storage isn't connected yet.");
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return fail("No photo was received.");

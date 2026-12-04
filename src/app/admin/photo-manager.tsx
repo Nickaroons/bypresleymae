@@ -17,7 +17,13 @@ import {
 const buttonClass =
   "inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-neutral-300 px-3 text-sm font-medium disabled:opacity-40";
 
-export function PhotoManager({ photos }: { photos: Photo[] }) {
+type PhotoManagerProps = {
+  photos: Photo[];
+  /** False when the site is deployed without anywhere to keep uploads. */
+  storageReady: boolean;
+};
+
+export function PhotoManager({ photos, storageReady }: PhotoManagerProps) {
   // What is in flight right now (shown to the user), or null when idle.
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -79,6 +85,14 @@ export function PhotoManager({ photos }: { photos: Photo[] }) {
         </div>
       </header>
 
+      {storageReady ? null : (
+        <p role="status" className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Photo storage isn&apos;t connected yet, so photos can&apos;t be added. In Vercel, open this
+          project&apos;s Storage tab, create a Blob store with public access, connect it, then
+          redeploy.
+        </p>
+      )}
+
       <div className="mt-6">
         <input
           ref={fileInput}
@@ -90,7 +104,7 @@ export function PhotoManager({ photos }: { photos: Photo[] }) {
         />
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || !storageReady}
           onClick={() => fileInput.current?.click()}
           className="h-12 w-full rounded-lg bg-neutral-900 text-base font-medium text-white disabled:opacity-60 sm:w-auto sm:px-6"
         >

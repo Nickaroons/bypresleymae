@@ -5,6 +5,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { processImage } from "./image";
 import { getStorage, type Photo } from "./storage";
 
+export { isStorageReady } from "./storage";
+
 export type { Photo } from "./storage";
 
 /** Cache tag for the public gallery. Admin actions call `updateTag(PHOTOS_TAG)`. */
